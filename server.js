@@ -15,11 +15,9 @@ const s3 = new AWS.S3({
   signatureVersion: 'v4'
 });
 
-const axios = require('axios');
-
-app.get('/image/:key', async (req, res) => {
+app.get('/image/*', async (req, res) => {
   try {
-    const filePath = req.params.key;
+    const filePath = req.params[0];
 
     const params = {
       Bucket: process.env.BUCKET,
@@ -27,23 +25,39 @@ app.get('/image/:key', async (req, res) => {
       Expires: 300
     };
 
-    // Generate signed URL
     const signedUrl = await s3.getSignedUrlPromise('getObject', params);
 
-    // Fetch the image from Wasabi
-    const response = await axios.get(signedUrl, {
-      responseType: 'arraybuffer'
+    const response = await fetch(signedUrl);
+    const buffer = await response.arrayBuffer();
+
+    // 🔥 FORCE MIME TYPE BASED ON FILE EXTENSION
+    const ext = filePath.split('.').pop().toLowerCase();
+
+    const mimeTypes = {
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+      webp: 'image/webp',
+      gif: 'image/gif'
+    };
+
+    const contentType = mimeTypes[ext] || 'image/jpeg';
+
+    // 🔥 FORCE INLINE DISPLAY
+    res.set({
+      'Content-Type': contentType,
+      'Content-Disposition': 'inline',
+      'Cache-Control': 'public, max-age=31536000'
     });
 
-    // Send it back with correct headers
-    res.set('Content-Type', response.headers['content-type']);
-    res.send(response.data);
+    res.send(Buffer.from(buffer));
 
   } catch (err) {
     console.error(err);
     res.status(500).send('Error loading image');
   }
 });
+
 
 //Generate view URL
 app.post('/view-url', async (req, res) => {
