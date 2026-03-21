@@ -15,8 +15,9 @@ const s3 = new AWS.S3({
   signatureVersion: 'v4'
 });
 
-app.get('/image/:key(*)', async (req, res) => {
+app.get('/image/:key+', async (req, res) => {
   try {
+    // req.params.key will capture everything after /image/
     const filePath = req.params.key;
 
     const params = {
@@ -30,9 +31,8 @@ app.get('/image/:key(*)', async (req, res) => {
     const response = await fetch(signedUrl);
     const buffer = await response.arrayBuffer();
 
-    // 🔥 FORCE MIME TYPE
+    // determine content-type from file extension
     const ext = filePath.split('.').pop().toLowerCase();
-
     const mimeTypes = {
       jpg: 'image/jpeg',
       jpeg: 'image/jpeg',
@@ -40,22 +40,22 @@ app.get('/image/:key(*)', async (req, res) => {
       webp: 'image/webp',
       gif: 'image/gif'
     };
-
     const contentType = mimeTypes[ext] || 'image/jpeg';
 
+    // set headers to force display inline
     res.set({
       'Content-Type': contentType,
       'Content-Disposition': 'inline',
       'Cache-Control': 'public, max-age=31536000'
     });
 
-    res.send(Buffer.from(buffer));
-
+    res.send(Buffer.from(response));
   } catch (err) {
     console.error(err);
     res.status(500).send('Error loading image');
   }
 });
+
 
 //Generate view URL
 app.post('/view-url', async (req, res) => {
