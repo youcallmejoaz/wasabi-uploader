@@ -22,10 +22,11 @@ app.post('/upload-url', async (req, res) => {
   const key = `${Date.now()}-${fileName}`;
 
   const params = {
-    Bucket: process.env.BUCKET,
-    Key: key,
-    Expires: 60,
-    ContentType: fileType
+  Bucket: process.env.BUCKET,
+  Key: key,
+  Expires: 300,
+  ContentType: fileType,
+  ACL: 'public-read'
   };
 
   try {
