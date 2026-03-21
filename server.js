@@ -15,6 +15,31 @@ const s3 = new AWS.S3({
   signatureVersion: 'v4'
 });
 
+//Generate view URL
+app.post('/view-url', async (req, res) => {
+  try {
+    const { filePath } = req.body;
+
+    if (!filePath) {
+      return res.status(400).json({ error: "Missing filePath" });
+    }
+
+    const params = {
+      Bucket: process.env.BUCKET,
+      Key: filePath,
+      Expires: 60 * 5 // 5 minutes
+    };
+
+    const viewUrl = await s3.getSignedUrlPromise('getObject', params);
+
+    res.json({ viewUrl });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Generate upload URL
 app.post('/upload-url', async (req, res) => {
   const { fileName, fileType } = req.body;
