@@ -2,6 +2,7 @@ const express = require('express');
 const AWS = require('aws-sdk');
 const cors = require('cors');
 require('dotenv').config();
+const fetch = require('node-fetch'); // ensure node-fetch installed
 
 const app = express();
 app.use(cors());
@@ -15,10 +16,11 @@ const s3 = new AWS.S3({
   signatureVersion: 'v4'
 });
 
-app.get('/image/:key+', async (req, res) => {
+// ✅ PROXY ALL /image/* REQUESTS
+app.use('/image', async (req, res) => {
   try {
-    // req.params.key will capture everything after /image/
-    const filePath = req.params.key;
+    // remove leading /image/ from path
+    const filePath = req.path.substring(1); // removes the initial '/'
 
     const params = {
       Bucket: process.env.BUCKET,
@@ -26,12 +28,14 @@ app.get('/image/:key+', async (req, res) => {
       Expires: 300
     };
 
+    // get presigned URL from Wasabi
     const signedUrl = await s3.getSignedUrlPromise('getObject', params);
 
+    // fetch file from Wasabi
     const response = await fetch(signedUrl);
     const buffer = await response.arrayBuffer();
 
-    // determine content-type from file extension
+    // determine MIME type from file extension
     const ext = filePath.split('.').pop().toLowerCase();
     const mimeTypes = {
       jpg: 'image/jpeg',
@@ -42,14 +46,14 @@ app.get('/image/:key+', async (req, res) => {
     };
     const contentType = mimeTypes[ext] || 'image/jpeg';
 
-    // set headers to force display inline
+    // set headers to force browser to display image inline
     res.set({
       'Content-Type': contentType,
       'Content-Disposition': 'inline',
       'Cache-Control': 'public, max-age=31536000'
     });
 
-    res.send(Buffer.from(response));
+    res.send(Buffer.from(buffer));
   } catch (err) {
     console.error(err);
     res.status(500).send('Error loading image');
