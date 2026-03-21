@@ -56,7 +56,7 @@ app.post('/upload-url', async (req, res) => {
   try {
     const uploadUrl = await s3.getSignedUrlPromise('putObject', params);
 
-    const filePath = `https://s3.wasabisys.com/${process.env.BUCKET}/${key}`;
+    const filePath = `${key}`;
 
     res.json({ uploadUrl, filePath });
   } catch (err) {
