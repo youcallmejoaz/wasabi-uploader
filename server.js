@@ -26,7 +26,6 @@ app.post('/view-url', async (req, res) => {
       Expires: 60 * 5,
 
       // THIS IS THE FIX
-      ResponseContentType: 'image/png', 
       ResponseContentDisposition: 'inline'
     };
 
