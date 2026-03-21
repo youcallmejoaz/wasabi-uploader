@@ -20,14 +20,14 @@ app.post('/view-url', async (req, res) => {
   try {
     const { filePath } = req.body;
 
-    if (!filePath) {
-      return res.status(400).json({ error: "Missing filePath" });
-    }
-
     const params = {
       Bucket: process.env.BUCKET,
       Key: filePath,
-      Expires: 60 * 5 // 5 minutes
+      Expires: 60 * 5,
+
+      // THIS IS THE FIX
+      ResponseContentType: 'image/png', 
+      ResponseContentDisposition: 'inline'
     };
 
     const viewUrl = await s3.getSignedUrlPromise('getObject', params);
