@@ -25,16 +25,15 @@ app.post('/upload-url', async (req, res) => {
   Bucket: process.env.BUCKET,
   Key: key,
   Expires: 300,
-  ContentType: fileType,
-  ACL: 'public-read'
+  ContentType: fileType
   };
 
   try {
     const uploadUrl = await s3.getSignedUrlPromise('putObject', params);
 
-    const fileUrl = `https://s3.wasabisys.com/${process.env.BUCKET}/${key}`;
+    const filePath = `https://s3.wasabisys.com/${process.env.BUCKET}/${key}`;
 
-    res.json({ uploadUrl, fileUrl });
+    res.json({ uploadUrl, filePath });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
